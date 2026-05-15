@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinTrack — Finanças & Cripto</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161d;
+    --bg3: #1a1e28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0f2f7;
+    --muted: #7a8099;
+    --accent: #00e5a0;
+    --accent2: #3d7fff;
+    --danger: #ff5c5c;
+    --warn: #ffb347;
+    --card-radius: 16px;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; }
+
+  /* NAV */
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 100; }
+  .nav-logo { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .nav-tabs { display: flex; gap: 4px; background: var(--bg3); border-radius: 10px; padding: 4px; }
+  .nav-tab { background: none; border: none; color: var(--muted); font-family: var(--font-body); font-size: 0.85rem; padding: 6px 16px; border-radius: 7px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .nav-tab.active { background: var(--accent); color: #000; font-weight: 500; }
+  .nav-tab:hover:not(.active) { color: var(--text); }
+
+  /* PAGES */
+  .page { display: none; padding: 2rem; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* GRID */
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+
+  /* CARDS */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--card-radius); padding: 1.25rem; }
+  .card h3 { font-family: var(--font-display); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 0.5rem; }
+  .stat-value { font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; }
+  .stat-value.green { color: var(--accent); }
+  .stat-value.red { color: var(--danger); }
+  .stat-value.blue { color: var(--accent2); }
+  .stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+  /* SECTION TITLE */
+  .section-title { font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  /* FORM ELEMENTS */
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 1rem; }
+  input, select { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); font-family: var(--font-body); font-size: 0.9rem; padding: 9px 14px; border-radius: 10px; outline: none; transition: border 0.2s; }
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+  select option { background: var(--bg3); }
+  .btn { background: var(--accent); color: #000; border: none; font-family: var(--font-body); font-weight: 500; font-size: 0.9rem; padding: 9px 20px; border-radius: 10px; cursor: pointer; transition: opacity 0.2s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-ghost { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); }
+
+  /* TRANSACTION LIST */
+  .tx-list { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+  .tx-list::-webkit-scrollbar { width: 4px; }
+  .tx-list::-webkit-scrollbar-track { background: var(--bg3); border-radius: 4px; }
+  .tx-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+  .tx-item { display: flex; align-items: center; justify-content: space-between; background: var(--bg3); border-radius: 10px; padding: 10px 14px; }
+  .tx-left { display: flex; align-items: center; gap: 10px; }
+  .tx-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .tx-icon.receita { background: rgba(0,229,160,0.12); }
+  .tx-icon.despesa { background: rgba(255,92,92,0.12); }
+  .tx-name { font-size: 0.9rem; font-weight: 500; }
+  .tx-cat { font-size: 0.75rem; color: var(--muted); }
+  .tx-amount { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; }
+  .tx-amount.pos { color: var(--accent); }
+  .tx-amount.neg { color: var(--danger); }
+  .tx-delete { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; margin-left: 8px; }
+  .tx-delete:hover { color: var(--danger); }
+
+  /* CHART WRAPPER */
+  .chart-wrap { position: relative; width: 100%; }
+  .chart-wrap canvas { max-height: 240px; }
+
+  /* CRYPTO TABLE */
+  .crypto-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .crypto-table th { text-align: left; color: var(--muted); font-weight: 400; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .crypto-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .crypto-table tr:last-child td { border-bottom: none; }
+  .coin-name { display: flex; align-items: center; gap: 8px; }
+  .coin-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; }
+  .tag-up { color: var(--accent); font-weight: 500; }
+  .tag-down { color: var(--danger); font-weight: 500; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.73rem; font-weight: 500; }
+  .badge-up { background: rgba(0,229,160,0.12); color: var(--accent); }
+  .badge-down { background: rgba(255,92,92,0.12); color: var(--danger); }
+
+  /* CALC */
+  .calc-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--card-radius); padding: 1.5rem; }
+  .calc-card h3 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin-bottom: 1.2rem; }
+  .calc-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+  .calc-result { background: var(--bg3); border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1rem; }
+  .calc-result-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+  .calc-result-value { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+  .form-field { margin-bottom: 1rem; }
+  .form-field input { width: 100%; }
+
+  /* PROGRESS BAR */
+  .progress-bar { background: var(--bg3); border-radius: 4px; height: 6px; margin-top: 6px; }
+  .progress-fill { height: 6px; border-radius: 4px; background: var(--accent); transition: width 0.4s; }
+
+  /* PORTFOLIO PIE */
+  .portfolio-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1rem; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; color: var(--muted); padding: 2rem; font-size: 0.9rem; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    nav { padding: 0.75rem 1rem; flex-wrap: wrap; gap: 8px; }
+    .page { padding: 1rem; }
+    .nav-tab { padding: 5px 10px; font-size: 0.78rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">FinTrack</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('transacoes')">Transacções</button>
+    <button class="nav-tab" onclick="showPage('cripto')">Cripto</button>
+    <button class="nav-tab" onclick="showPage('calculadoras')">Calculadoras</button>
+  </div>
+</nav>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div style="margin-bottom:1.5rem;">
+    <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:700;">Olá, bom dia 👋</div>
+    <div style="color:var(--muted);font-size:0.9rem;margin-top:4px;">Aqui está o resumo das suas finanças</div>
+  </div>
+  <div class="grid-3">
+    <div class="card">
+      <h3>Saldo Total</h3>
+      <div class="stat-value green" id="dash-saldo">0 MT</div>
+      <div class="stat-sub">Receitas - Despesas</div>
+    </div>
+    <div class="card">
+      <h3>Total Receitas</h3>
+      <div class="stat-value blue" id="dash-receitas">0 MT</div>
+      <div class="stat-sub">Este mês</div>
+    </div>
+    <div class="card">
+      <h3>Total Despesas</h3>
+      <div class="stat-value red" id="dash-despesas">0 MT</div>
+      <div class="stat-sub">Este mês</div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title"><span class="dot"></span>Evolução Mensal</div>
+      <div class="chart-wrap"><canvas id="chartLine" role="img" aria-label="Gráfico de evolução mensal de receitas e despesas">Gráfico de receitas e despesas mensais.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span class="dot"></span>Gastos por Categoria</div>
+      <div class="chart-wrap" style="max-height:200px;display:flex;justify-content:center;">
+        <canvas id="chartPie" role="img" aria-label="Gráfico circular de gastos por categoria">Gráfico de categorias de gastos.</canvas>
+      </div>
+      <div class="portfolio-legend" id="pie-legend"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1.5rem;">
+    <div class="section-title"><span class="dot"></span>Últimas Transacções</div>
+    <div class="tx-list" id="dash-tx-list"><div class="empty">Nenhuma transacção ainda.</div></div>
+  </div>
+</div>
+
+<!-- TRANSACÇÕES -->
+<div class="page" id="page-transacoes">
+  <div class="section-title" style="font-size:1.3rem;margin-bottom:1.5rem;"><span class="dot"></span>Gestão de Transacções</div>
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div style="font-size:0.9rem;font-weight:500;margin-bottom:1rem;">Adicionar nova transacção</div>
+    <div class="form-row">
+      <input type="text" id="tx-nome" placeholder="Descrição (ex: Salário, Renda...)" style="flex:2;min-width:180px;">
+      <input type="number" id="tx-valor" placeholder="Valor (MT)" style="flex:1;min-width:120px;">
+      <select id="tx-tipo" style="flex:1;min-width:120px;">
+        <option value="receita">Receita</option>
+        <option value="despesa">Despesa</option>
+      </select>
+      <select id="tx-cat" style="flex:1;min-width:140px;">
+        <option value="Salário">Salário</option>
+        <option value="Alimentação">Alimentação</option>
+        <option value="Transporte">Transporte</option>
+        <option value="Renda">Renda</option>
+        <option value="Saúde">Saúde</option>
+        <option value="Lazer">Lazer</option>
+        <option value="Educação">Educação</option>
+        <option value="Outros">Outros</option>
+      </select>
+      <button class="btn" onclick="addTransaction()">+ Adicionar</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title"><span class="dot"></span>Histórico</div>
+    <div class="tx-list" id="tx-list-full"><div class="empty">Nenhuma transacção ainda.</div></div>
+  </div>
+</div>
+
+<!-- CRIPTO -->
+<div class="page" id="page-cripto">
+  <div class="section-title" style="font-size:1.3rem;margin-bottom:1.5rem;"><span class="dot"></span>Simulador de Portfólio Cripto</div>
+  <div class="grid-3" style="margin-bottom:1.5rem;">
+    <div class="card">
+      <h3>Valor do Portfólio</h3>
+      <div class="stat-value green" id="crypto-total">$0.00</div>
+      <div class="stat-sub">USD simulado</div>
+    </div>
+    <div class="card">
+      <h3>Lucro / Perda</h3>
+      <div class="stat-value" id="crypto-pl">$0.00</div>
+      <div class="stat-sub" id="crypto-pl-pct">0.00%</div>
+    </div>
+    <div class="card">
+      <h3>Moedas</h3>
+      <div class="stat-value blue" id="crypto-count">0</div>
+      <div class="stat-sub">no portfólio</div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div style="font-size:0.9rem;font-weight:500;margin-bottom:1rem;">Adicionar posição</div>
+    <div class="form-row">
+      <select id="coin-select" style="flex:1;min-width:140px;">
+        <option value="BTC">Bitcoin (BTC)</option>
+        <option value="ETH">Ethereum (ETH)</option>
+        <option value="BNB">BNB</option>
+        <option value="SOL">Solana (SOL)</option>
+        <option value="ADA">Cardano (ADA)</option>
+        <option value="XRP">XRP</option>
+        <option value="DOGE">Dogecoin (DOGE)</option>
+        <option value="MATIC">Polygon (MATIC)</option>
+      </select>
+      <input type="number" id="coin-qty" placeholder="Quantidade" style="flex:1;min-width:120px;" step="any">
+      <input type="number" id="coin-buy" placeholder="Preço de compra ($)" style="flex:1;min-width:150px;" step="any">
+      <button class="btn" onclick="addCoin()">+ Adicionar</button>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div class="section-title"><span class="dot"></span>Portfólio</div>
+    <div style="overflow-x:auto;">
+      <table class="crypto-table">
+        <thead>
+          <tr>
+            <th>Moeda</th>
+            <th>Qtd.</th>
+            <th>Preço Compra</th>
+            <th>Preço Actual</th>
+            <th>Valor</th>
+            <th>P/L</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="crypto-tbody">
+          <tr><td colspan="7" class="empty">Portfólio vazio. Adicione uma posição.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title"><span class="dot"></span>Preços de Mercado (Simulados)</div>
+    <div style="overflow-x:auto;">
+      <table class="crypto-table">
+        <thead>
+          <tr><th>Moeda</th><th>Preço</th><th>24h</th><th>Cap. Mercado</th></tr>
+        </thead>
+        <tbody id="market-tbody"></tbody>
+      </table>
+    </div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:12px;">⚠ Preços simulados para fins educativos. Não representam valores reais de mercado.</div>
+  </div>
+</div>
+
+<!-- CALCULADORAS -->
+<div class="page" id="page-calculadoras">
+  <div class="section-title" style="font-size:1.3rem;margin-bottom:1.5rem;"><span class="dot"></span>Calculadoras Financeiras</div>
+  <div class="grid-2">
+    <!-- Poupança -->
+    <div class="calc-card">
+      <h3>💰 Calculadora de Poupança</h3>
+      <div class="form-field">
+        <div class="calc-label">Depósito mensal (MT)</div>
+        <input type="number" id="sav-dep" value="5000" oninput="calcSavings()" style="width:100%;">
+      </div>
+      <div class="form-field">
+        <div class="calc-label">Taxa de juro anual (%)</div>
+        <input type="number" id="sav-rate" value="5" step="0.1" oninput="calcSavings()" style="width:100%;">
+      </div>
+      <div class="form-field">
+        <div class="calc-label">Período (anos)</div>
+        <input type="number" id="sav-years" value="5" oninput="calcSavings()" style="width:100%;">
+      </div>
+      <div class="calc-result">
+        <div class="calc-result-label">Valor futuro estimado</div>
+        <div class="calc-result-value" id="sav-result">0 MT</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;" id="sav-detail"></div>
+      </div>
+    </div>
+    <!-- Empréstimo -->
+    <div class="calc-card">
+      <h3>🏦 Calculadora de Empréstimo</h3>
+      <div class="form-field">
+        <div class="calc-label">Valor do empréstimo (MT)</div>
+        <input type="number" id="loan-val" value="100000" oninput="calcLoan()" style="width:100%;">
+      </div>
+      <div class="form-field">
+        <div class="calc-label">Taxa de juro anual (%)</div>
+        <input type="number" id="loan-rate" value="12" step="0.1" oninput="calcLoan()" style="width:100%;">
+      </div>
+      <div class="form-field">
+        <div class="calc-label">Prazo (meses)</div>
+        <input type="number" id="loan-months" value="24" oninput="calcLoan()" style="width:100%;">
+      </div>
+      <div class="calc-result">
+        <div class="calc-result-label">Prestação mensal</div>
+        <div class="calc-result-value" id="loan-result">0 MT</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;" id="loan-detail"></div>
+      </div>
+    </div>
+    <!-- Cripto P/L -->
+    <div class="calc-card">
+      <h3>₿ Calculadora Cripto Lucro/Perda</h3>
+      <div class="form-field">
+        <div class="calc-label">Preço de compra ($)</div>
+        <input type="number" id="cpl-buy" value="50000" step="any" oninput="calcCryptopl()" style="width:100%;">
+      </div>
+      <div class="form-field">
+        <div class="calc-label">Preço de venda ($)</div>
+        <input type="number" id="cpl-sell" value="65000" step="any" oninput="calcCryptopl()" style="width:100%;">
+      </div>
+      <div class="form-field">
+        <div class="calc-label">Quantidade</div>
+        <input type="number" id="cpl-qty" value="1" step="any" oninput="calcCryptopl()" style="width:100%;">
+      </div>
+      <div class="calc-result">
+        <div class="calc-result-label">Lucro / Perda</div>
+        <div class="calc-result-value" id="cpl-result">$0.00</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;" id="cpl-detail"></div>
+      </div>
+    </div>
+    <!-- Taxa de Poupança -->
+    <div class="calc-card">
+      <h3>📊 Calculadora de Taxa de Poupança</h3>
+      <div class="form-field">
+        <div class="calc-label">Rendimento mensal (MT)</div>
+        <input type="number" id="sr-income" value="30000" oninput="calcSavingsRate()" style="width:100%;">
+      </div>
+      <div class="form-field">
+        <div class="calc-label">Despesas mensais (MT)</div>
+        <input type="number" id="sr-exp" value="20000" oninput="calcSavingsRate()" style="width:100%;">
+      </div>
+      <div class="calc-result">
+        <div class="calc-result-label">Taxa de poupança</div>
+        <div class="calc-result-value" id="sr-result">0%</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:6px;" id="sr-detail"></div>
+        <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" id="sr-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let transactions = JSON.parse(localStorage.getItem('fintrack_tx') || '[]');
+let portfolio = JSON.parse(localStorage.getItem('fintrack_crypto') || '[]');
+
+const PRICES = { BTC:67400, ETH:3520, BNB:590, SOL:168, ADA:0.46, XRP:0.54, DOGE:0.16, MATIC:0.88 };
+const CHANGE = { BTC:2.4, ETH:-1.1, BNB:0.8, SOL:5.2, ADA:-2.3, XRP:1.7, DOGE:3.1, MATIC:-0.6 };
+const MCAP = { BTC:'$1.3T', ETH:'$422B', BNB:'$86B', SOL:'$77B', ADA:'$16B', XRP:'$29B', DOGE:'$23B', MATIC:'$7B' };
+const ICONS = { BTC:{bg:'#F7931A',t:'BTC'}, ETH:{bg:'#627EEA',t:'ETH'}, BNB:{bg:'#F3BA2F',t:'BNB'}, SOL:{bg:'#9945FF',t:'SOL'}, ADA:{bg:'#0033AD',t:'ADA'}, XRP:{bg:'#00AAE4',t:'XRP'}, DOGE:{bg:'#C2A633',t:'DOGE'}, MATIC:{bg:'#8247E5',t:'MAT'} };
+const CAT_ICONS = { Salário:'💼', Alimentação:'🍽', Transporte:'🚗', Renda:'🏠', Saúde:'💊', Lazer:'🎮', Educação:'📚', Outros:'📦' };
+const PIE_COLORS = ['#00e5a0','#3d7fff','#ff5c5c','#ffb347','#a855f7','#ec4899','#06b6d4','#84cc16'];
+
+function save() {
+  localStorage.setItem('fintrack_tx', JSON.stringify(transactions));
+  localStorage.setItem('fintrack_crypto', JSON.stringify(portfolio));
+}
+
+// ── NAVIGATION ─────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if(id === 'dashboard') renderDashboard();
+  if(id === 'cripto') renderCrypto();
+  if(id === 'calculadoras') { calcSavings(); calcLoan(); calcCryptopl(); calcSavingsRate(); }
+}
+
+// ── TRANSACTIONS ───────────────────────────────────────────────────────────
+function addTransaction() {
+  const nome = document.getElementById('tx-nome').value.trim();
+  const valor = parseFloat(document.getElementById('tx-valor').value);
+  const tipo = document.getElementById('tx-tipo').value;
+  const cat = document.getElementById('tx-cat').value;
+  if(!nome || !valor || valor <= 0) return alert('Preencha todos os campos correctamente.');
+  transactions.unshift({ id: Date.now(), nome, valor, tipo, cat, data: new Date().toLocaleDateString('pt') });
+  save();
+  document.getElementById('tx-nome').value = '';
+  document.getElementById('tx-valor').value = '';
+  renderTransactions();
+  renderDashboard();
+}
+
+function deleteTransaction(id) {
+  transactions = transactions.filter(t => t.id !== id);
+  save();
+  renderTransactions();
+  renderDashboard();
+}
+
+function txHTML(t) {
+  const sign = t.tipo === 'receita' ? '+' : '-';
+  const cls = t.tipo === 'receita' ? 'pos' : 'neg';
+  const iconCls = t.tipo === 'receita' ? 'receita' : 'despesa';
+  return `<div class="tx-item">
+    <div class="tx-left">
+      <div class="tx-icon ${iconCls}">${CAT_ICONS[t.cat] || '📦'}</div>
+      <div><div class="tx-name">${t.nome}</div><div class="tx-cat">${t.cat} · ${t.data}</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <span class="tx-amount ${cls}">${sign}${fmt(t.valor)} MT</span>
+      <button class="tx-delete" onclick="deleteTransaction(${t.id})">✕</button>
+    </div>
+  </div>`;
+}
+
+function renderTransactions() {
+  const el = document.getElementById('tx-list-full');
+  el.innerHTML = transactions.length ? transactions.map(txHTML).join('') : '<div class="empty">Nenhuma transacção ainda.</div>';
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────
+let chartLine, chartPie;
+function renderDashboard() {
+  const receitas = transactions.filter(t=>t.tipo==='receita').reduce((a,t)=>a+t.valor,0);
+  const despesas = transactions.filter(t=>t.tipo==='despesa').reduce((a,t)=>a+t.valor,0);
+  const saldo = receitas - despesas;
+  document.getElementById('dash-saldo').textContent = fmt(saldo) + ' MT';
+  document.getElementById('dash-saldo').className = 'stat-value ' + (saldo>=0?'green':'red');
+  document.getElementById('dash-receitas').textContent = fmt(receitas) + ' MT';
+  document.getElementById('dash-despesas').textContent = fmt(despesas) + ' MT';
+
+  // last 5 tx
+  const dl = document.getElementById('dash-tx-list');
+  const last5 = transactions.slice(0,5);
+  dl.innerHTML = last5.length ? last5.map(txHTML).join('') : '<div class="empty">Nenhuma transacção ainda.</div>';
+
+  // Line chart — last 6 months mock + real
+  const months = ['Jan','Fev','Mar','Abr','Mai','Jun'];
+  const rData = [12000,18000,15000,22000,19000,receitas];
+  const dData = [8000,11000,9000,14000,12000,despesas];
+  if(chartLine) chartLine.destroy();
+  chartLine = new Chart(document.getElementById('chartLine'), {
+    type:'line',
+    data:{ labels:months, datasets:[
+      { label:'Receitas', data:rData, borderColor:'#00e5a0', backgroundColor:'rgba(0,229,160,0.08)', tension:0.4, fill:true, pointRadius:3 },
+      { label:'Despesas', data:dData, borderColor:'#ff5c5c', backgroundColor:'rgba(255,92,92,0.08)', tension:0.4, fill:true, pointRadius:3 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#7a8099'}}, y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#7a8099',callback:v=>v.toLocaleString()+'MT'}} } }
+  });
+
+  // Pie chart
+  const cats = {};
+  transactions.filter(t=>t.tipo==='despesa').forEach(t=>{ cats[t.cat]=(cats[t.cat]||0)+t.valor; });
+  const labels = Object.keys(cats);
+  const values = Object.values(cats);
+  if(chartPie) chartPie.destroy();
+  if(values.length) {
+    chartPie = new Chart(document.getElementById('chartPie'), {
+      type:'doughnut',
+      data:{ labels, datasets:[{ data:values, backgroundColor:PIE_COLORS.slice(0,labels.length), borderWidth:0, hoverOffset:6 }] },
+      options:{ responsive:true, maintainAspectRatio:true, plugins:{legend:{display:false}} }
+    });
+    document.getElementById('pie-legend').innerHTML = labels.map((l,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${PIE_COLORS[i]}"></span>${l}</span>`).join('');
+  } else {
+    document.getElementById('pie-legend').innerHTML = '';
+  }
+}
+
+// ── CRYPTO ─────────────────────────────────────────────────────────────────
+function addCoin() {
+  const coin = document.getElementById('coin-select').value;
+  const qty = parseFloat(document.getElementById('coin-qty').value);
+  const buy = parseFloat(document.getElementById('coin-buy').value);
+  if(!qty || qty<=0 || !buy || buy<=0) return alert('Preencha quantidade e preço de compra.');
+  portfolio.push({ id:Date.now(), coin, qty, buy });
+  save();
+  document.getElementById('coin-qty').value = '';
+  document.getElementById('coin-buy').value = '';
+  renderCrypto();
+}
+
+function deleteCoin(id) {
+  portfolio = portfolio.filter(c=>c.id!==id);
+  save();
+  renderCrypto();
+}
+
+function renderCrypto() {
+  // portfolio table
+  const tbody = document.getElementById('crypto-tbody');
+  if(!portfolio.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">Portfólio vazio.</td></tr>';
+    document.getElementById('crypto-total').textContent = '$0.00';
+    document.getElementById('crypto-pl').textContent = '$0.00';
+    document.getElementById('crypto-pl-pct').textContent = '0.00%';
+    document.getElementById('crypto-count').textContent = '0';
+  } else {
+    let totalNow=0,totalCost=0;
+    tbody.innerHTML = portfolio.map(p=>{
+      const price = PRICES[p.coin]||0;
+      const now = price*p.qty;
+      const cost = p.buy*p.qty;
+      const pl = now-cost;
+      const plp = cost>0?((pl/cost)*100):0;
+      totalNow+=now; totalCost+=cost;
+      const plClass = pl>=0?'tag-up':'tag-down';
+      const ic = ICONS[p.coin];
+      return `<tr>
+        <td><div class="coin-name"><div class="coin-icon" style="background:${ic.bg};color:#fff">${ic.t}</div>${p.coin}</div></td>
+        <td>${p.qty}</td>
+        <td>$${fmtd(p.buy)}</td>
+        <td>$${fmtd(price)}</td>
+        <td>$${fmtd(now)}</td>
+        <td class="${plClass}">${pl>=0?'+':''}$${fmtd(pl)} (${plp>=0?'+':''}${plp.toFixed(1)}%)</td>
+        <td><button class="btn btn-danger" style="padding:4px 10px;font-size:0.78rem" onclick="deleteCoin(${p.id})">✕</button></td>
+      </tr>`;
+    }).join('');
+    const pl = totalNow-totalCost;
+    const plp = totalCost>0?((pl/totalCost)*100):0;
+    document.getElementById('crypto-total').textContent = '$'+fmtd(totalNow);
+    const plEl = document.getElementById('crypto-pl');
+    plEl.textContent = (pl>=0?'+':'')+'$'+fmtd(pl);
+    plEl.className = 'stat-value '+(pl>=0?'green':'red');
+    document.getElementById('crypto-pl-pct').textContent = (plp>=0?'+':'')+plp.toFixed(2)+'%';
+    document.getElementById('crypto-count').textContent = portfolio.length;
+  }
+
+  // market table
+  const mTbody = document.getElementById('market-tbody');
+  mTbody.innerHTML = Object.keys(PRICES).map(c=>{
+    const chg = CHANGE[c];
+    const cls = chg>=0?'badge-up':'badge-down';
+    const ic = ICONS[c];
+    return `<tr>
+      <td><div class="coin-name"><div class="coin-icon" style="background:${ic.bg};color:#fff">${ic.t}</div>${c}</div></td>
+      <td>$${fmtd(PRICES[c])}</td>
+      <td><span class="badge ${cls}">${chg>=0?'+':''}${chg}%</span></td>
+      <td>${MCAP[c]}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── CALCULADORAS ───────────────────────────────────────────────────────────
+function calcSavings() {
+  const dep = parseFloat(document.getElementById('sav-dep').value)||0;
+  const rate = (parseFloat(document.getElementById('sav-rate').value)||0)/100/12;
+  const n = (parseFloat(document.getElementById('sav-years').value)||0)*12;
+  const fv = rate>0 ? dep*((Math.pow(1+rate,n)-1)/rate) : dep*n;
+  const total = dep*n;
+  const juros = fv-total;
+  document.getElementById('sav-result').textContent = fmt(Math.round(fv)) + ' MT';
+  document.getElementById('sav-detail').textContent = `Total depositado: ${fmt(Math.round(total))} MT · Juros ganhos: ${fmt(Math.round(juros))} MT`;
+}
+
+function calcLoan() {
+  const p = parseFloat(document.getElementById('loan-val').value)||0;
+  const r = (parseFloat(document.getElementById('loan-rate').value)||0)/100/12;
+  const n = parseFloat(document.getElementById('loan-months').value)||0;
+  const pmt = r>0 ? p*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1) : (n>0?p/n:0);
+  const total = pmt*n;
+  document.getElementById('loan-result').textContent = fmt(Math.round(pmt)) + ' MT';
+  document.getElementById('loan-detail').textContent = `Total pago: ${fmt(Math.round(total))} MT · Juros: ${fmt(Math.round(total-p))} MT`;
+}
+
+function calcCryptopl() {
+  const buy = parseFloat(document.getElementById('cpl-buy').value)||0;
+  const sell = parseFloat(document.getElementById('cpl-sell').value)||0;
+  const qty = parseFloat(document.getElementById('cpl-qty').value)||0;
+  const pl = (sell-buy)*qty;
+  const pct = buy>0?((sell-buy)/buy*100):0;
+  const el = document.getElementById('cpl-result');
+  el.textContent = (pl>=0?'+':'')+'$'+fmtd(pl);
+  el.style.color = pl>=0?'var(--accent)':'var(--danger)';
+  document.getElementById('cpl-detail').textContent = `Variação: ${pct>=0?'+':''}${pct.toFixed(2)}% · Custo: $${fmtd(buy*qty)} · Valor final: $${fmtd(sell*qty)}`;
+}
+
+function calcSavingsRate() {
+  const inc = parseFloat(document.getElementById('sr-income').value)||0;
+  const exp = parseFloat(document.getElementById('sr-exp').value)||0;
+  const saved = inc-exp;
+  const rate = inc>0?(saved/inc*100):0;
+  const clamped = Math.max(0,Math.min(100,rate));
+  document.getElementById('sr-result').textContent = rate.toFixed(1)+'%';
+  document.getElementById('sr-detail').textContent = `Poupança mensal: ${fmt(Math.round(saved))} MT`;
+  document.getElementById('sr-bar').style.width = clamped+'%';
+  document.getElementById('sr-bar').style.background = rate>=20?'var(--accent)':rate>=10?'var(--warn)':'var(--danger)';
+}
+
+// ── UTILS ──────────────────────────────────────────────────────────────────
+function fmt(n) { return n.toLocaleString('pt'); }
+function fmtd(n) { return n.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+renderDashboard();
+renderTransactions();
+renderCrypto();
+calcSavings(); calcLoan(); calcCryptopl(); calcSavingsRate();
+</script>
+</body>
+</html>
